@@ -794,9 +794,11 @@ extension AppModel {
         moveSelection(Int.max)
         // a new list on its way drops the page anyway
         guard hasMoreBookings, !isReloadingList else { return }
-        let target = selectedBookingID
+        // set after the move above: any later selection change clears it (`selectedBookingID`)
+        pendingEndMove = true
         appendBookings(limit: UInt32(remainingBookingCount)) { [weak self] _ in
-            guard let self, self.selectedBookingID == target else { return }
+            guard let self, self.pendingEndMove else { return }
+            self.pendingEndMove = false
             self.moveSelection(Int.max)
         }
     }

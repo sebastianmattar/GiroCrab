@@ -309,4 +309,17 @@ final class BookingPagingTests: XCTestCase {
         try await awaitCount(above: firstPage)
         XCTAssertEqual(model.selectedBookingID, chosen, "no jump away from the newer selection")
     }
+
+    /// ↑ then ↓ while the rest loads ends on the row Ende chose: still a newer selection.
+    func testUpAndDownWhileTheRestLoadsCancelsTheEndMove() async throws {
+        loadFirstPage(of: 20)
+        let firstPage = model.bookings.count
+        model.moveSelectionToEnd()
+        let end = try XCTUnwrap(model.selectedBookingID)
+        model.moveSelection(-1)
+        model.moveSelection(1)
+        XCTAssertEqual(model.selectedBookingID, end, "back on the same row")
+        try await awaitCount(above: firstPage)
+        XCTAssertEqual(model.selectedBookingID, end, "the newer key presses win over the pending Ende")
+    }
 }
