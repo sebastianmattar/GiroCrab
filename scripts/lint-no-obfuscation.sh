@@ -9,7 +9,7 @@
 # Text patterns can be written around, so two checks back it up:
 # - `--compiled [cargo args]` runs `cargo check -p girocrab-core --lib` with the given
 #   flags and reads from Cargo's dep-info which files and env vars the compiler took in: only non-test sources,
-#   the data tables and the build script's product ID, however they were named.
+#   the data tables, the print report assets and the build script's product ID, however they were named.
 # - Clippy bans process and loader calls by resolved path (girocrab-core/clippy.toml).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -50,6 +50,8 @@ product_id = os.path.normpath(os.path.join(out_dirs[package], "builtin_product_i
 root = os.getcwd()
 test = re.compile(os.environ["TEST_RE"])
 data = {f"girocrab-core/data/{t}.tsv" for t in os.environ["TABLES"].split()}
+# Stylesheet and paginator script of the print report (export/print.rs, #3066).
+data |= {"girocrab-core/src/export/print/report.css", "girocrab-core/src/export/print/paginator.js"}
 env_ok = {"CARGO_PKG_VERSION", "OUT_DIR"}
 bad = []
 with open(dep_info) as f:
