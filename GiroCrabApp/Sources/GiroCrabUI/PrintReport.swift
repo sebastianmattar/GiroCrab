@@ -364,7 +364,7 @@ enum PrintReportBuilder {
         let bodyClass = options.statementStyle ? "statement" : ""
         var h = """
         <!doctype html><html lang="\(esc(Locale.current.language.languageCode?.identifier ?? "de"))"><head><meta charset="utf-8">
-        <title>\(esc(report.title))</title><style>\(css)</style></head><body class="\(bodyClass)">
+        <title>\(esc(report.title))</title><style>\(assets.css)</style></head><body class="\(bodyClass)">
         <div id="flow">
         """
         let logo = report.logoDataURI.map(esc)
@@ -493,61 +493,7 @@ enum PrintReportBuilder {
         return """
         (function(){
         var W=\(paper.widthMM), H=\(paper.heightMM), FOOTER=\(jsString(footerLeft)), FOOTERMID=\(jsString(footerMid)), BODYCLASS=\(jsString(bodyClass)), PAGEOF=\(jsString(pageOf));
-        var flow=document.getElementById('flow'); if(!flow) return;
-        var st=document.createElement('style');
-        st.textContent='@page{size:'+W+'mm '+H+'mm;margin:0}.page{width:'+W+'mm;height:'+(H-1)+'mm}';
-        document.head.appendChild(st);
-        var blocks=[];
-        Array.prototype.slice.call(flow.children).forEach(function(el){
-          var t=el.tagName==='SECTION'?el.querySelector('table.bookings'):null;
-          if(t){
-            var h2=el.querySelector('h2');
-            var bal=el.querySelector('.period-balances');
-            blocks.push({h2:h2,bal:bal,table:t,rows:Array.prototype.slice.call(t.tBodies[0].rows),
-              after:Array.prototype.slice.call(el.children).filter(function(c){return c!==h2&&c!==bal&&c!==t;})});
-          } else blocks.push({el:el});
-        });
-        var wm=flow.querySelector('img.watermark');
-        if(wm){wm.parentNode.removeChild(wm);blocks=blocks.filter(function(b){return b.el!==wm;});}
-        flow.parentNode.removeChild(flow);
-        document.body.className=BODYCLASS;
-        var pages=[],body;
-        function newPage(){var p=document.createElement('div');p.className='page';if(wm)p.appendChild(wm.cloneNode(false));body=document.createElement('div');body.className='page-body';p.appendChild(body);var f=document.createElement('div');f.className='page-footer';p.appendChild(f);document.body.appendChild(p);pages.push(p);}
-        function fits(){return body.scrollHeight<=body.clientHeight+1;}
-        function place(el){body.appendChild(el);if(!fits()&&body.childNodes.length>1){body.removeChild(el);newPage();body.appendChild(el);}}
-        function emptyTable(t){var c=t.cloneNode(false);if(t.tHead)c.appendChild(t.tHead.cloneNode(true));c.appendChild(document.createElement('tbody'));return c;}
-        function rowGroups(rows){var gs=[];for(var i=0;i<rows.length;i++){var g=[rows[i]];while(i+1<rows.length&&rows[i+1].className.indexOf('split-part')!==-1)g.push(rows[++i]);gs.push(g);}return gs;}
-        newPage();
-        blocks.forEach(function(b){
-          if(b.el){place(b.el);return;}
-          var t=emptyTable(b.table),lead=[],gs=rowGroups(b.rows);
-          function placeRows(g){for(var j=0;j<g.length;j++){var r=g[j];t.tBodies[0].appendChild(r);if(!fits()&&t.tBodies[0].rows.length>1){t.tBodies[0].removeChild(r);newPage();t=emptyTable(b.table);body.appendChild(t);t.tBodies[0].appendChild(r);}}}
-          if(b.h2){body.appendChild(b.h2);lead.push(b.h2);}
-          if(b.bal){body.appendChild(b.bal);lead.push(b.bal);}
-          body.appendChild(t);lead.push(t);
-          if(gs.length){
-            gs[0].forEach(function(r){t.tBodies[0].appendChild(r);});
-            if(!fits()&&body.childNodes.length>lead.length){lead.forEach(function(n){body.removeChild(n);});newPage();lead.forEach(function(n){body.appendChild(n);});}
-            if(!fits()&&gs[0].length>1){gs[0].forEach(function(r){t.tBodies[0].removeChild(r);});placeRows(gs[0]);}
-          }
-          for(var i=1;i<gs.length;i++){
-            var g=gs[i];g.forEach(function(r){t.tBodies[0].appendChild(r);});
-            if(!fits()&&t.tBodies[0].rows.length>g.length){g.forEach(function(r){t.tBodies[0].removeChild(r);});newPage();t=emptyTable(b.table);body.appendChild(t);g.forEach(function(r){t.tBodies[0].appendChild(r);});}
-            if(!fits()&&g.length>1){g.forEach(function(r){t.tBodies[0].removeChild(r);});placeRows(g);}
-          }
-          b.after.forEach(place);
-        });
-        pages.forEach(function(p,i){
-          var f=p.lastChild;
-          var l=document.createElement('span');
-          var m=document.createElement('span');
-          var r=document.createElement('span');
-          l.textContent=FOOTER;
-          m.textContent=FOOTERMID;
-          r.textContent=PAGEOF.replace('{p}',i+1).replace('{n}',pages.length);
-          f.appendChild(l); if(FOOTERMID) f.appendChild(m); f.appendChild(r);
-        });
-        })();
+        \(assets.paginator)
         """
     }
 
@@ -681,79 +627,6 @@ enum PrintReportBuilder {
         return String(out)
     }
 
-    private static let css = """
-    @page { margin: 16mm 14mm; }
-    body { font: 9.5pt -apple-system, "Helvetica Neue", Helvetica, sans-serif; color: #111; margin: 0; }
-    body.statement { font: 9.5pt "Avenir Next", "Helvetica Neue", Helvetica, sans-serif; color: #1a1a1a; }
-    h1 { font-size: 15pt; margin: 0 0 2pt; }
-    body.statement h1 { font: 600 16pt "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
-                        letter-spacing: -0.01em; margin: 0 0 1pt; }
-    h2 { font-size: 11pt; margin: 14pt 0 4pt; }
-    body.statement h2 { font: 600 11pt "Avenir Next", "Helvetica Neue", Helvetica, sans-serif; margin: 12pt 0 4pt; }
-    .meta { color: #555; margin: 0 0 2pt; }
-    body.statement .meta { color: #555; font-size: 9pt; margin: 0 0 6pt; }
-    body.statement .owner { margin: 0 0 1pt; color: #333; font-size: 10pt; font-weight: 500; }
-    body.statement .iban-line { margin: 0 0 4pt; color: #444; font-size: 9.5pt;
-                                font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
-    header { position: relative; margin-bottom: 8pt; }
-    body.statement header { margin-bottom: 10pt; padding-bottom: 6pt; border-bottom: 1pt solid #222; }
-    header .logo { position: absolute; top: 0; right: 0; width: 15mm; height: 15mm; }
-    img.watermark { position: fixed; left: 50%; top: 50%; width: 110mm; height: 110mm;
-                    transform: translate(-50%, -50%); opacity: 0.07; z-index: -1; pointer-events: none; }
-    .page { position: relative; }
-    .page > img.watermark { position: absolute; }
-    .page-body, .page-footer { position: relative; z-index: 1; }
-    .iban { font-weight: normal; color: #555; font-size: 9pt; }
-    table { width: 100%; border-collapse: collapse; }
-    thead { display: table-header-group; }
-    tr { page-break-inside: avoid; break-inside: avoid; }
-    th { text-align: left; font-weight: 600; border-bottom: 1pt solid #333; padding: 3pt 4pt; }
-    body.statement th { font-weight: 600; font-size: 8pt; text-transform: uppercase;
-                        letter-spacing: 0.04em; color: #333; border-bottom: 1pt solid #222; padding: 4pt 3pt; }
-    td { vertical-align: top; padding: 3pt 4pt; border-bottom: 0.5pt solid #ddd; }
-    body.statement td { padding: 4pt 3pt; border-bottom: 0.4pt solid #e2e2e2; }
-    .date { white-space: nowrap; width: 1%; }
-    body.statement .date { font-variant-numeric: tabular-nums; color: #333; }
-    .amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; width: 1%; }
-    body.statement .amount { font-feature-settings: "tnum"; }
-    .party { font-weight: 500; }
-    body.statement .party { font-weight: 600; }
-    .purpose, .category { color: #444; }
-    body.statement .purpose, body.statement .category { color: #555; font-size: 8.5pt; }
-    .note { color: #444; font-style: italic; }
-    .balance { color: #444; }
-    tr.split-booking td { border-bottom: none; padding-bottom: 1.5pt; }
-    tr.split-part td { border-bottom: none; padding-top: 1pt; padding-bottom: 1.5pt; font-size: 8.5pt; color: #555; }
-    tr.split-part-last td { border-bottom: 0.5pt solid #ddd; padding-bottom: 3pt; }
-    body.statement tr.split-part-last td { border-bottom: 0.4pt solid #e2e2e2; padding-bottom: 4pt; }
-    tr.split-part td.split-detail { padding-left: 10pt; }
-    .split-of { font-size: 8pt; color: #666; font-weight: normal; }
-    .balances { list-style: none; margin: 0 0 6pt; padding: 0; }
-    .balances li { margin: 1pt 0; }
-    .balances .name { font-weight: 500; }
-    .balances .value { font-variant-numeric: tabular-nums; margin-left: 6pt; }
-    .balances .asof { color: #555; margin-left: 6pt; }
-    .period-balances { display: flex; gap: 8mm; margin: 2pt 0 8pt; }
-    .period-balances .bal { flex: 1; min-width: 0; }
-    .period-balances .bal-label { font-size: 8pt; text-transform: uppercase; letter-spacing: 0.04em;
-                                  color: #555; margin: 0 0 2pt; }
-    .period-balances .bal-date { font-size: 9pt; color: #444; font-variant-numeric: tabular-nums;
-                                 margin: 0 0 2pt; min-height: 1.2em; }
-    .period-balances .bal-amount { font-size: 12pt; font-weight: 600; font-variant-numeric: tabular-nums;
-                                   font-feature-settings: "tnum"; }
-    .totals { width: auto; margin: 10pt 0 0 auto; page-break-inside: avoid; break-inside: avoid; }
-    .totals td { border: none; padding: 1pt 0 1pt 16pt; }
-    .totals .net td { border-top: 1pt solid #333; font-weight: 600; }
-    .empty { color: #555; }
-    body.paged { margin: 0; }
-    .page { box-sizing: border-box; padding: 14mm 14mm 8mm; display: flex; flex-direction: column;
-            overflow: hidden; page-break-after: always; break-after: page; }
-    .page:last-child { page-break-after: auto; break-after: auto; }
-    .page-body { flex: 1; min-height: 0; overflow: hidden; }
-    .page-body > table.bookings + table.bookings { margin-top: 0; }
-    .page-footer { flex: none; min-height: 6mm; display: flex; justify-content: space-between; align-items: flex-end;
-                   gap: 4mm; font-size: 7.5pt; color: #777; }
-    body.statement .page-footer { font-size: 7.5pt; color: #888; }
-    body.statement .page-footer span:nth-child(2) { flex: 1; text-align: center; }
-    """
+    /// Stylesheet and paginator script, shared with the other platforms (#3066).
+    private static let assets = printReportAssets()
 }

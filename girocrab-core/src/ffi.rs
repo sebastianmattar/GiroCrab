@@ -10,7 +10,7 @@ use crate::connectors::bank_directory::{BankSearchResult, Psd2Bank};
 use crate::connectors::fints::bank_keys::Rah10KeyfileInfo;
 use crate::connectors::fints_directory::FinTsBankInfo;
 use crate::connectors::fints_presets::FinTsPreset;
-use crate::export::{ExportCsvBalanceLine, ExportCsvColumns, ExportCsvRow};
+use crate::export::{ExportCsvBalanceLine, ExportCsvColumns, ExportCsvRow, PrintReportAssets};
 use crate::loans::{LoanSchedule, LoanScheduleInput};
 use crate::mandates::MandateCsvImport;
 use crate::models::{
@@ -279,6 +279,12 @@ fn export_csv(
     balance_lines: Vec<ExportCsvBalanceLine>,
 ) -> String {
     crate::export::export_csv(rows, columns, balance_lines)
+}
+
+/// Stylesheet and paginator script of the booking print report (#3066).
+#[uniffi::export]
+fn print_report_assets() -> PrintReportAssets {
+    crate::export::print_report_assets()
 }
 
 #[uniffi::export]

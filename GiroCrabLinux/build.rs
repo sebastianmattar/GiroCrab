@@ -48,7 +48,6 @@ fn main() {
         "cargo::rerun-if-changed={}",
         manifest.join("qml-optional").display()
     );
-    print_web_assets(&manifest);
     english_strings(&manifest);
     help_catalog(&manifest);
     CxxQtBuilder::new_qml_module(QmlModule::new("GiroCrab").qml_files(qml))
@@ -96,63 +95,6 @@ fn main() {
             println!("cargo::rustc-link-lib=dylib=Qt6{lib}");
         }
     }
-}
-
-/// The print stylesheet and paginator script of the Mac app (PrintReport.swift `css` and
-/// `paginator`), so the Linux printout (QtWebEngine) never drifts from it. Written to
-/// OUT_DIR/print_web_assets.rs; fails the build if the Swift file no longer has that shape.
-fn print_web_assets(manifest: &std::path::Path) {
-    let swift = manifest.join("../GiroCrabApp/Sources/GiroCrabUI/PrintReport.swift");
-    println!("cargo::rerun-if-changed={}", swift.display());
-    let text = std::fs::read_to_string(&swift)
-        .unwrap_or_else(|e| panic!("{}: {e} (print stylesheet of the Mac app)", swift.display()));
-    let block = |start: &str, indent: usize| -> String {
-        let from = text
-            .find(start)
-            .unwrap_or_else(|| panic!("PrintReport.swift: `{start}` not found"));
-        let open = text[from..].find("\"\"\"\n").expect("opening \"\"\"") + from + 4;
-        let close = text[open..].find("\"\"\"").expect("closing \"\"\"") + open;
-        text[open..close]
-            .trim_end()
-            .lines()
-            .map(|l| {
-                l.get(indent..)
-                    .filter(|_| l.starts_with(&" ".repeat(indent)))
-                    .unwrap_or(l.trim_start())
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    };
-    let css = block("private static let css = ", 4);
-    let script = block("private static func paginator(", 8);
-    // The first two lines are `(function(){` and the `var W=…` line with Swift
-    // interpolations; QML writes them itself (A4, footer, "Seite {p} von {n}").
-    let mut lines = script.lines();
-    assert_eq!(
-        lines.next(),
-        Some("(function(){"),
-        "PrintReport.swift: paginator start changed"
-    );
-    let vars = lines.next().unwrap_or_default();
-    assert!(
-        vars.starts_with("var W=") && vars.contains("FOOTER=") && vars.contains("PAGEOF="),
-        "PrintReport.swift: paginator variables changed: {vars}"
-    );
-    let body: Vec<&str> = lines.collect();
-    assert!(
-        !css.contains("\\(") && !body.iter().any(|l| l.contains("\\(")),
-        "PrintReport.swift: new Swift interpolation in css/paginator, extend build.rs"
-    );
-    let out =
-        std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("print_web_assets.rs");
-    std::fs::write(
-        out,
-        format!(
-            "pub const PRINT_CSS: &str = {css:?};\npub const PRINT_PAGINATOR: &str = {:?};\n",
-            body.join("\n")
-        ),
-    )
-    .expect("write print_web_assets.rs");
 }
 
 /// English UI texts: the Mac app's string catalog (Localizable.xcstrings, German keys) plus

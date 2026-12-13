@@ -208,9 +208,10 @@ report "Process spawning (std::process, Command, libc):" \
         'process::(id|exit)[(]' '' $prod
 
 # Files compiled into the binary: the data tables, the build script's FinTS
-# product ID (masked, docs/fints-registrierung.md) and test fixtures. The macros
+# product ID (masked, docs/fints-registrierung.md), the print report's stylesheet
+# and paginator script (export/print.rs, #3066) and test fixtures. The macros
 # also count when imported or renamed (`use std::include_str as …`).
-included='include_str![(]"(\.\./)+data/('"${tables// /|}"')\.tsv"[)]|include![(]concat![(]env![(]"OUT_DIR"[)], "/builtin_product_id\.rs"[)][)]|include_(str|bytes)![(]"(\.\./)+tests/fixtures/[^"]+"[)]'
+included='include_str![(]"(\.\./)+data/('"${tables// /|}"')\.tsv"[)]|include![(]concat![(]env![(]"OUT_DIR"[)], "/builtin_product_id\.rs"[)][)]|include_str![(]"print/(report\.css|paginator\.js)"[)]|include_(str|bytes)![(]"(\.\./)+tests/fixtures/[^"]+"[)]'
 report "include!/include_str!/include_bytes! of another file:" \
     find_code '(^|[^A-Za-z0-9_@])include(_str|_bytes)?([!;,}]|[[:space:]]+as[[:space:]]|$)' "$included" '' $prod
 

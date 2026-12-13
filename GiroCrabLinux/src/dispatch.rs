@@ -1376,18 +1376,15 @@ fn import_moneymoney_database(a: &Value) -> R {
     ok(r)
 }
 
-mod print_assets {
-    include!(concat!(env!("OUT_DIR"), "/print_web_assets.rs"));
-}
-
-/// Stylesheet and paginator script of the Mac printout (PrintReport.swift, read by
-/// build.rs) plus whether a rendered PDF can go to a printer (Qt's PDF image plugin).
+/// Stylesheet and paginator script of the printout (from the core, same as the Mac app)
+/// plus whether a rendered PDF can go to a printer (Qt's PDF image plugin).
 fn print_web_assets() -> R {
+    let assets = girocrab_core::export::print_report_assets();
     // SAFETY: plain query, no arguments.
     let pdf = unsafe { girocrab_print_pdf_supported() };
     Ok(serde_json::json!({
-        "css": print_assets::PRINT_CSS,
-        "paginator": print_assets::PRINT_PAGINATOR,
+        "css": assets.css,
+        "paginator": assets.paginator,
         "pdf_supported": pdf,
     }))
 }

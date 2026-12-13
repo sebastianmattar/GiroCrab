@@ -3,8 +3,8 @@ import QtQuick
 
 // PrintReport.swift: the booking printout (GitHub #53). Pure functions on plain
 // objects; `html` builds the same markup as the Mac app. Stylesheet and paginator
-// (pages, repeated table header, footer) come unchanged from PrintReport.swift via
-// build.rs; WebPrinter.qml (QtWebEngine) lays it out like WebKit does on the Mac.
+// (pages, repeated table header, footer) come from the core, like on the Mac
+// (girocrab-core/src/export/print/); WebPrinter.qml (QtWebEngine) lays it out like WebKit does on the Mac.
 //
 // row:     { id, account_id, account_name, date, amount_cents, currency, counterparty, purpose, category, note }
 // account: { id, name, iban, balance_cents, balance_date, currency, owner }
@@ -143,8 +143,8 @@ QtObject {
     }
 
     /// PrintReport.swift `html(_:options:paper:)`: the Mac markup for a browser engine
-    /// (WebPrinter.qml). `assets` = { css, paginator } are read from PrintReport.swift at
-    /// build time (build.rs, core call "print_web_assets"), so both apps print the same.
+    /// (WebPrinter.qml). `assets` = { css, paginator } come from the core
+    /// (core call "print_web_assets"), the same files the Mac app uses.
     /// `logoUrl`: image URL for header/watermark.
     function html(report, options, logoUrl, assets) {
         const printed = rows(report.rows, options)
