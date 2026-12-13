@@ -113,8 +113,9 @@ pub(crate) fn iban_groups(iban: &str) -> String {
     out
 }
 
-/// A JSON string literal that is safe inside a `<script>` element (`/` is escaped,
-/// so `</script>` cannot close it).
+/// A JSON string literal that is safe inside a `<script>` element: `/` and `<` are
+/// escaped, so neither `</script>` nor `<!--<script>` can close it or switch the HTML
+/// tokenizer into the script's escaped states.
 pub(crate) fn js_string(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
@@ -123,6 +124,7 @@ pub(crate) fn js_string(s: &str) -> String {
             '"' => out.push_str("\\\""),
             '\\' => out.push_str("\\\\"),
             '/' => out.push_str("\\/"),
+            '<' => out.push_str("\\u003c"),
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
@@ -139,8 +141,8 @@ pub(crate) fn js_string(s: &str) -> String {
 /// First non-empty line, trimmed.
 pub(crate) fn first_line(s: &str) -> &str {
     s.split(is_newline)
-        .find(|l| !l.is_empty())
         .map(str::trim)
+        .find(|l| !l.is_empty())
         .unwrap_or("")
 }
 

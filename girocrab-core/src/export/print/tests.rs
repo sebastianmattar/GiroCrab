@@ -398,6 +398,10 @@ fn paginator_logo_placement_and_paper() {
 #[test]
 fn script_strings_cannot_close_the_script() {
     assert!(!js_string("Konto </script><b>").contains("</"));
+    for text in ["<!--<script>", "</script>"] {
+        assert!(!js_string(text).contains('<'), "{text}");
+    }
+    assert_eq!(js_string("<!--<script>"), "\"\\u003c!--\\u003cscript>\"");
     assert_eq!(
         js_string("a/b \"q\" \\ \n\r\t\u{8}\u{c}\u{1}\u{1f} ä"),
         "\"a\\/b \\\"q\\\" \\\\ \\n\\r\\t\\b\\f\\u0001\\u001f ä\""
@@ -405,6 +409,10 @@ fn script_strings_cannot_close_the_script() {
     let mut r = report(rows());
     r.title = "Konto </script><b>".into();
     let h = html(&r, &PrintReportOptions::default());
+    assert_eq!(count(&h, "</script>"), 1);
+    r.title = "<!--<script>".into();
+    let h = html(&r, &PrintReportOptions::default());
+    assert_eq!(count(&h, "<script>"), 1);
     assert_eq!(count(&h, "</script>"), 1);
 }
 
@@ -839,6 +847,7 @@ fn small_helpers() {
     assert_eq!(first_line("\n\n  Erste Zeile \r\nZweite"), "Erste Zeile");
     assert_eq!(first_line("a\u{2028}b"), "a");
     assert_eq!(first_line(""), "");
+    assert_eq!(first_line("   \nReference"), "Reference");
     assert!(same_text("Straße", "STRASSE"));
     assert!(same_text("Übertrag", "ubertrag"));
     assert!(!same_text("a", "b"));
