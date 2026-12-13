@@ -108,6 +108,12 @@ pub fn trf_in(lang: Lang, de: &'static str, args: &[&dyn Display]) -> String {
     fill(tr_in(lang, de), args)
 }
 
+/// [`trf`] for a count: `one` when `n` is 1, else `other` (German and English both
+/// pick their forms this way); `{0}` is the count.
+pub fn trn(n: i64, one: &'static str, other: &'static str) -> String {
+    trf(if n == 1 { one } else { other }, &[&n])
+}
+
 fn fill(template: &str, args: &[&dyn Display]) -> String {
     let mut out = String::with_capacity(template.len() + 16);
     let mut rest = template;
@@ -2819,6 +2825,34 @@ fn english(de: &str) -> Option<&'static str> {
         "Neutral" => "Neutral",
         "Wie übergeordnete Kategorie (aktuell: {0})" => "Same as parent category (currently: {0})",
         "Standard ({0})" => "Default ({0})",
+        // Print and PDF report (#3066), as in Localizable.xcstrings.
+        "Einnahmen und Ausgaben" => "Income and Expenses",
+        "Nur Einnahmen" => "Income Only",
+        "Nur Ausgaben" => "Expenses Only",
+        "{0} Buchung" => "{0} transaction",
+        "{0} Buchungen" => "{0} transactions",
+        "{0} Umsätze" => "{0} transactions",
+        "Erstellt am {0}" => "Created on {0}",
+        "Erstellt am {0} um {1} Uhr" => "Created on {0} at {1}",
+        "Anfangssaldo" => "Opening balance",
+        "Endsaldo" => "Closing balance",
+        "Seite {0} von {1}" => "Page {0} of {1}",
+        "Keine Buchungen ausgewählt." => "No bookings selected.",
+        "Summe Konto" => "Account Total",
+        "Summe" => "Total",
+        "Kontostand am {0}" => "Balance on {0}",
+        "Datum" => "Date",
+        "Konto" => "Account",
+        "Empfänger / Verwendungszweck" => "Payee / Reference",
+        "Kategorie" => "Category",
+        "Betrag" => "Amount",
+        "Tagessaldo (alle Konten)" => "Daily Balance (All Accounts)",
+        "Tagessaldo" => "Daily Balance",
+        "von {0}" => "of {0}",
+        "Ohne Kategorie" => "Uncategorised",
+        "Zusätzlich: {0}" => "Also: {0}",
+        "Einnahmen" => "Income",
+        "Ausgaben" => "Expenses",
         _ => return None,
     })
 }
@@ -2876,6 +2910,16 @@ mod tests {
         );
         // Unknown or out-of-range placeholders and stray braces are kept.
         assert_eq!(fill("a {1} {x} {", &[&1]), "a {1} {x} {");
+    }
+
+    #[test]
+    fn plurals_pick_one_or_other() {
+        let n = |lang, n| with_language(lang, || trn(n, "{0} Buchung", "{0} Buchungen"));
+        assert_eq!(n(Lang::De, 1), "1 Buchung");
+        assert_eq!(n(Lang::De, 0), "0 Buchungen");
+        assert_eq!(n(Lang::De, 2), "2 Buchungen");
+        assert_eq!(n(Lang::En, 1), "1 transaction");
+        assert_eq!(n(Lang::En, 25), "25 transactions");
     }
 
     #[test]
@@ -2982,6 +3026,10 @@ mod tests {
     #[test]
     fn every_source_string_has_an_english_translation() {
         let re = regex::Regex::new(r#"\btrf?\(\s*"((?:[^"\\]|\\.)*)""#).unwrap();
+        // `trn(n, "one", "other")`: both forms.
+        let plural =
+            regex::Regex::new(r#"\btrn\([^,"]+,\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)""#)
+                .unwrap();
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let mut files = vec![root.clone()];
         let mut missing = Vec::new();
@@ -2997,8 +3045,13 @@ mod tests {
                 continue;
             }
             let src = std::fs::read_to_string(&p).unwrap();
-            for c in re.captures_iter(&src) {
-                let de = c[1]
+            let literals = re.captures_iter(&src).map(|c| c[1].to_string()).chain(
+                plural
+                    .captures_iter(&src)
+                    .flat_map(|c| [c[1].to_string(), c[2].to_string()]),
+            );
+            for literal in literals {
+                let de = literal
                     .replace("\\\"", "\"")
                     .replace("\\n", "\n")
                     .replace("\\\\", "\\");

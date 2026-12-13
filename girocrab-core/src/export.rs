@@ -1,5 +1,6 @@
 //! Booking export generators (GitHub #372, #401, #483): Excel CSV and ISO 20022
-//! CAMT.053 account statements (`camt.053.001.02` and `.08`).
+//! CAMT.053 account statements (`camt.053.001.02` and `.08`), and the HTML of the
+//! booking print and PDF report (#3066).
 //!
 //! CSV is a pure function: the app loads bookings, prepares rows (order,
 //! purpose line, balance column) and the core writes the file. CAMT.053 reads
@@ -18,4 +19,8 @@ pub use csv::{
     BookingCsvFile, BookingCsvRequest, ExportCsvBalanceLine, ExportCsvColumns, ExportCsvRow,
     export_csv,
 };
-pub use print::{PrintReportAssets, print_report_assets};
+pub use print::{
+    PrintReportAccount, PrintReportAssets, PrintReportData, PrintReportDirection,
+    PrintReportFormat, PrintReportLogo, PrintReportOptions, PrintReportPaper, PrintReportRow,
+    print_report_assets, render_print_report,
+};
